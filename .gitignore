@@ -37,3 +37,7 @@ smart_study_advisor/android/app/build/
 # ─── Test files ────────────────────────────────────────────
 test_gemini.py
 test_groq.py
+
+.venv/
+.env.*
+!.env.example

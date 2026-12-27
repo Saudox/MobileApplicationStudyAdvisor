@@ -1,11 +1,11 @@
 {
-    "name": "smart_study_advisor",
-    "short_name": "smart_study_advisor",
+    "name": "Smart Study Advisor",
+    "short_name": "Smart Study Advisor",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Plan your next semester using completed courses and prerequisites.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

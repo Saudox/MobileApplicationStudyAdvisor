@@ -1,18 +1,10 @@
-# pyrefly: ignore [missing-import]
 from rest_framework.views import APIView
-# pyrefly: ignore [missing-import]
 from rest_framework.response import Response
-# pyrefly: ignore [missing-import]
 from rest_framework import status
 from .prolog_engine import PrologAdvisor
-# pyrefly: ignore [missing-import]
 from .serializers import RecommendationRequestSerializer, EligibilityRequestSerializer, StatsRequestSerializer
-# pyrefly: ignore [missing-import]
-from courses.serializers import CourseSerializer
-# pyrefly: ignore [missing-import]
 from django.conf import settings
-# pyrefly: ignore [missing-import]
-from groq import Groq
+from groq import APIError, Groq
 
 class RecommendationView(APIView):
     """
@@ -23,10 +15,10 @@ class RecommendationView(APIView):
         if serializer.is_valid():
             completed = serializer.validated_data.get('completed')
             interests = serializer.validated_data.get('interests')
-            
+
             advisor = PrologAdvisor()
             recommendations = advisor.get_recommendations(completed, interests)
-            
+
             return Response({
                 "student_completed": completed,
                 "interests": interests,
@@ -42,10 +34,10 @@ class EligibilityView(APIView):
         serializer = EligibilityRequestSerializer(data=request.data)
         if serializer.is_valid():
             completed = serializer.validated_data.get('completed')
-            
+
             advisor = PrologAdvisor()
             eligible_courses = advisor.get_eligible(completed)
-            
+
             return Response({
                 "student_completed": completed,
                 "eligible_courses": eligible_courses
@@ -71,13 +63,13 @@ class StatsView(APIView):
         serializer = StatsRequestSerializer(data=request.data)
         if serializer.is_valid():
             completed = serializer.validated_data.get('completed')
-            
+
             advisor = PrologAdvisor()
             all_courses = advisor.get_all_courses()
-            
+
             total_courses = len(all_courses)
             completed_count = len(completed)
-            
+
             # Per level breakdown
             levels = {}
             for course in all_courses:
@@ -86,7 +78,7 @@ class StatsView(APIView):
                 levels[lv]["total"] += 1
                 if course['code'] in completed:
                     levels[lv]["completed"] += 1
-            
+
             return Response({
                 "total_courses": total_courses,
                 "completed_courses": completed_count,
@@ -102,13 +94,19 @@ class AIChatView(APIView):
         completed = request.data.get('completed', [])
         interests = request.data.get('interests', [])
 
-        if not user_message.strip():
+        if not isinstance(user_message, str) or not user_message.strip():
             return Response({"error": "Message cannot be empty"}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 1. Create the Groq client
+        if not settings.GROQ_API_KEY:
+            return Response({"error": "Chat is disabled. Set GROQ_API_KEY on the server."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        if not all(isinstance(items, list) and all(isinstance(x, str) for x in items)
+                   for items in (completed, interests)):
+            return Response({"error": "Expected lists of course codes and interests."},
+                            status=status.HTTP_400_BAD_REQUEST)
         client = Groq(api_key=settings.GROQ_API_KEY)
 
-        # 2. Fetch the REAL course catalog from the Prolog database
         advisor = PrologAdvisor()
         all_courses = advisor.get_all_courses()
         completed_set = set(completed)
@@ -127,7 +125,6 @@ class AIChatView(APIView):
             for c in available_courses
         )
 
-        # 3. Build the context
         interests_str = ', '.join(interests) if interests else 'Not specified'
 
         system_prompt = f"""You are a Smart Study Advisor for Alexandria University's Computer & Systems Engineering (CSE) department.
@@ -152,7 +149,6 @@ Interests: {interests_str}
 5. Use plain text only. No markdown, no bold, no headers."""
 
         try:
-            # 3. Call the Llama 3 model via Groq
             chat_completion = client.chat.completions.create(
                 messages=[
                     {
@@ -168,10 +164,9 @@ Interests: {interests_str}
                 max_tokens=500,
                 timeout=15,
             )
-            
-            # 4. Extract and return the text
+
             reply_text = chat_completion.choices[0].message.content
             return Response({"reply": reply_text})
-            
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        except APIError:
+            return Response({"error": "The chat service is unavailable."}, status=status.HTTP_502_BAD_GATEWAY)

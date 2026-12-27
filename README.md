@@ -1,33 +1,44 @@
 # Smart Study Advisor
 
-A cross-platform application designed to assist Alexandria University CSE students in navigating their academic curriculum. The system provides real-time course eligibility tracking and features an intelligent, context-aware AI academic assistant.
+If you've passed Mathematics 1, you can take Linear Algebra. Differential Equations also needs Mathematics 2. Keeping track of those chains is the reason we built this planner for Computer and Systems Engineering at Alexandria University.
 
-## 🚀 Features
+Mark courses as complete in the Flutter app to see your progress, eligible courses and recommendations. The app saves your selections on the device. Django passes them to [the Prolog rules](advisor.pl) when you ask for advice.
 
-* **Dynamic Course Tracking:** A real-time checklist and filtering system. Students can track their overall progress (e.g., 18/45 courses completed) and filter available courses by category or difficulty.
-* **Context-Aware AI Guidance:** A conversational interface powered by Llama 3. The AI gives personalized study advice and next-course recommendations based on the student's actual completed courses, ensuring it never suggests a course the student has already passed.
-* **Strict Prerequisite Validation:** Hard-coded academic rules ensure 100% accuracy for course eligibility without relying on AI guesswork.
+## Start the API
 
-## 🧠 System Architecture & Paradigms
+Install SWI-Prolog and Python, then run these commands in a virtual environment from the repository root.
 
-This project uses a decoupled client-server architecture, deliberately integrating different programming paradigms where they naturally fit best:
+```sh
+python -m pip install -r requirements.txt
+python manage.py runserver
+```
 
-* **Logic Programming (Prolog):** Acts as the strict "judge." It evaluates the university's hard-coded rules and prerequisite logic to guarantee accurate course eligibility.
-* **Functional Programming (Python):** Handles data transformation safely. We use functions like `map` and `filter` to clean and format the raw output from Prolog into structured data for the frontend without causing side effects.
-* **Object-Oriented & Imperative (Django/Python):** Structures the backend. Modeling components as objects (like "Course" or "Student") keeps the code organized, while imperative flows manage the RESTful API execution between the database and the logic engine.
-* **Generative AI (Llama 3 via Groq):** Acts as the "translator" for the user experience. It takes the rigid data processed by the backend and explains it to the student in a natural, friendly chat.
+Open [the API docs](http://127.0.0.1:8000/api/docs/) or try a request.
 
-## ⚙️ How It Works (The AI Context Bundle)
+```sh
+curl -H 'Content-Type: application/json' \
+  -d '{"completed":["math1"]}' \
+  http://127.0.0.1:8000/api/advisor/eligible/
+```
 
-When a student asks the AI for advice, the system does not just send a raw prompt. 
-1. The Django backend retrieves the student's list of completed courses.
-2. It injects this data into the system instructions as a **Context Bundle**.
-3. This strict data is sent to the Llama 3 model.
-4. The AI uses this context to provide highly accurate, personalized advice (e.g., recognizing a strong math foundation and suggesting a specific programming course next).
+Look for `linear_algebra` in the response. The API loads the catalog from Prolog, so there's no database to initialize.
 
-## 🛠️ Tech Stack
+## Start the app
 
-* **Frontend:** Flutter
-* **Backend:** Django (Python)
-* **Logic Engine:** SWI-Prolog
-* **AI Integration:** Groq API (Llama 3)
+With Flutter installed, open a second terminal.
+
+```sh
+cd smart_study_advisor
+flutter pub get
+flutter run -d chrome
+```
+
+The client connects to localhost on port 8000. It uses `10.0.2.2` on an Android emulator.
+
+Run `python manage.py test advisor` from the root to check the API and `flutter test` from the client directory to check the dashboard.
+
+## Optional chat
+
+Set `GROQ_API_KEY` in the server environment before starting Django to enable chat. Chat sends the question, interests and course context to Groq. The course list, eligibility checks and recommendations work without a key.
+
+The default server settings are for local development. Set a stable `DJANGO_SECRET_KEY` if you run multiple server processes.

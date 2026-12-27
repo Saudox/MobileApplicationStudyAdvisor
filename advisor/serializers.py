@@ -1,13 +1,22 @@
-# pyrefly: ignore [missing-import]
 from rest_framework import serializers
-from courses.serializers import CourseSerializer
+
+
+def codes():
+    return serializers.ListField(
+        child=serializers.RegexField(r"^[a-z][a-z0-9_]*\Z"),
+        required=False,
+        default=list,
+    )
+
 
 class RecommendationRequestSerializer(serializers.Serializer):
-    completed = serializers.ListField(child=serializers.CharField(), required=False, default=list)
-    interests = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    completed = codes()
+    interests = codes()
+
 
 class EligibilityRequestSerializer(serializers.Serializer):
-    completed = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    completed = codes()
+
 
 class StatsRequestSerializer(serializers.Serializer):
-    completed = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    completed = codes()

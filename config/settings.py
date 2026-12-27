@@ -3,15 +3,19 @@ Django settings for Study Advisor backend.
 Stateless — no database, no auth, no admin.
 """
 
+import os
+import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-study-advisor-stateless-dev-key-change-in-prod'
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or secrets.token_urlsafe(50)
 
-DEBUG = True
+DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,10.0.2.2,[::1]"
+).split(",")
 
 # ---------------------------------------------------------------------------
 # Applications
@@ -33,6 +37,11 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
+TEMPLATES = [{
+    'BACKEND': 'django.template.backends.django.DjangoTemplates',
+    'APP_DIRS': True,
+}]
+
 ROOT_URLCONF = 'config.urls'
 
 WSGI_APPLICATION = 'config.wsgi.application'
@@ -51,9 +60,11 @@ USE_I18N = True
 USE_TZ = True
 
 # ---------------------------------------------------------------------------
-# CORS — allow all origins for React Native dev
+# Flutter web uses a local development port.
 # ---------------------------------------------------------------------------
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+]
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
@@ -90,5 +101,4 @@ PROLOG_FILE = BASE_DIR / 'advisor.pl'
 # ---------------------------------------------------------------------------
 # GROQ API Key (loaded from environment variable)
 # ---------------------------------------------------------------------------
-import os
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
